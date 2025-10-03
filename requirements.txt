@@ -1,6 +1,9 @@
-scikit-learn
 streamlit
-opencv-python
 pandas
 numpy
-jiblib
+matplotlib
+seaborn
+plotly
+scikit-learn
+joblib
+opencv-python-headless

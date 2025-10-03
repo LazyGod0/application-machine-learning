@@ -1,34 +1,40 @@
 
 import streamlit as st
 import joblib
-import pickle
-from PIL import Image
+import cv2
 import numpy as np
-import os
-print(os.getcwd())
-# ---                 ---
-with open("svm_image_classifier_model.pkl", "rb") as f:
-    model = joblib.load(f)
+from PIL import Image
 
-# ---   UI ---
+# --- โหลดโมเดล SVM ---
+model = joblib.load("svm_image_classifier_model.pkl")
+
 st.title("Fruit Classifier")
-st.write("                   ")
+st.write("Upload Picture (Apple or Orange)")
 
-uploaded_file = st.file_uploader("Choose an image...", type=["jpg", "png","jpeg"])
+# dictionary แปลง class index เป็นชื่อ
+class_dict = {0: "Apple", 1: "Orange"}
 
-class_dict = {0: "🍎", 1: "🍊"}
+# --- อัปโหลดรูป ---
+uploaded_file = st.file_uploader("Choose an image...", type=["jpg", "png", "jpeg"])
+
 if uploaded_file is not None:
-    #
-    image = Image.open(uploaded_file)
+    # อ่านและแปลงเป็น RGB
+    image = Image.open(uploaded_file).convert("RGB")
     st.image(image, caption='Uploaded Image', use_container_width=True)
 
-    # ---   train feature flattened image 100x100 ---
-    image = image.resize((100, 100))
-    image_array = np.array(image)   # ID array
-    print(image_array.shape)
-    image_array = image_array.flatten().reshape(1, -1)
-    
-    prediction = model.predict(image_array)[0]
-    prediction_name = class_dict[prediction]
+    # ปุ่มทำนาย
+    if st.button("Predict"):
+        # --- แปลงรูปเป็น array ตามตอน train ---
+        image_array = np.array(image)
+        # ถ้า train ใช้ OpenCV default BGR ให้ convert
+        image_array = cv2.cvtColor(image_array, cv2.COLOR_RGB2BGR)
+        # Resize เป็น (100, 100) ตามตอน train
+        image_resized = cv2.resize(image_array, (100, 100))
+        # Flatten เป็น feature vector
+        image_flatten = image_resized.flatten().reshape(1, -1)
 
-    st.write(f"**Prediction:  **{prediction_name}**")
+        # --- ทำนาย ---
+        prediction = model.predict(image_flatten)[0]
+        prediction_name = class_dict[prediction]
+
+        st.write(f"Result: **{prediction_name}**")
